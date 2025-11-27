@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Responsive Image Carousel</title>
+    <!-- Tải Tailwind CSS cho styling nhanh chóng và responsive -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Đặt font mặc định */
+        body { font-family: 'Inter', sans-serif; background-color: #f0f4f8; }
+
+        /* Container của các slides - Nơi thực hiện chuyển động translateX */
+        .carousel-track {
+            display: flex;
+            transition: transform 0.5s ease-in-out; /* Hiệu ứng chuyển slide mượt mà */
+        }
+        
+        /* Mỗi slide có chiều rộng 100% của viewport container */
+        .carousel-slide {
+            flex: 0 0 100%; /* Không co, không giãn, chiếm 100% chiều rộng */
+        }
+
+        /* Đảm bảo hình ảnh chiếm toàn bộ không gian của slide */
+        .carousel-slide img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 0.75rem; /* rounded-xl */
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-4xl mx-auto bg-white p-4 shadow-2xl rounded-xl">
+        <h1 class="text-3xl font-bold mb-6 text-center text-indigo-700">Responsive Image Carousel</h1>
+        
+        <!-- Viewport Container - Che đi các slides không hiển thị -->
+        <div id="carousel-container" class="overflow-hidden relative rounded-xl aspect-[16/9]">
+            
+            <!-- Track chứa tất cả hình ảnh -->
+            <div id="carousel-track" class="carousel-track h-full">
+                <!-- Ít nhất 6 hình ảnh -->
+                <div class="carousel-slide p-2">
+                    <img src="https://placehold.co/1600x900/4c34a0/ffffff?text=Slide+1" alt="Image 1" onerror="this.src='https://placehold.co/1600x900/4c34a0/ffffff?text=Slide+1'">
+                </div>
+                <div class="carousel-slide p-2">
+                    <img src="https://placehold.co/1600x900/34a0a0/ffffff?text=Slide+2" alt="Image 2" onerror="this.src='https://placehold.co/1600x900/34a0a0/ffffff?text=Slide+2'">
+                </div>
+                <div class="carousel-slide p-2">
+                    <img src="https://placehold.co/1600x900/344ca0/ffffff?text=Slide+3" alt="Image 3" onerror="this.src='https://placehold.co/1600x900/344ca0/ffffff?text=Slide+3'">
+                </div>
+                <div class="carousel-slide p-2">
+                    <img src="https://placehold.co/1600x900/a0344c/ffffff?text=Slide+4" alt="Image 4" onerror="this.src='https://placehold.co/1600x900/a0344c/ffffff?text=Slide+4'">
+                </div>
+                <div class="carousel-slide p-2">
+                    <img src="https://placehold.co/1600x900/a0a034/ffffff?text=Slide+5" alt="Image 5" onerror="this.src='https://placehold.co/1600x900/a0a034/ffffff?text=Slide+5'">
+                </div>
+                <div class="carousel-slide p-2">
+                    <img src="https://placehold.co/1600x900/a034a0/ffffff?text=Slide+6" alt="Image 6" onerror="this.src='https://placehold.co/1600x900/a034a0/ffffff?text=Slide+6'">
+                </div>
+            </div>
+            
+            <!-- Nút Prev -->
+            <button id="prevBtn" class="absolute top-1/2 left-4 transform -translate-y-1/2 bg-black/50 text-white p-3 rounded-full hover:bg-black/70 transition duration-300">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                </svg>
+            </button>
+            
+            <!-- Nút Next -->
+            <button id="nextBtn" class="absolute top-1/2 right-4 transform -translate-y-1/2 bg-black/50 text-white p-3 rounded-full hover:bg-black/70 transition duration-300">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                </svg>
+            </button>
+
+             <!-- Chỉ số hiện tại -->
+            <div id="indicator" class="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-black/50 text-white text-sm px-3 py-1 rounded-full">
+                1/6
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const track = document.getElementById('carousel-track');
+        const slides = document.querySelectorAll('.carousel-slide');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const indicator = document.getElementById('indicator');
+        const totalSlides = slides.length;
+        let currentIndex = 0;
+        let autoSlideInterval;
+        const intervalTime = 3000; // 3 giây
+
+        // Hàm cập nhật vị trí của track
+        function updateCarousel() {
+            // Thay đổi thuộc tính CSS transform để dịch chuyển
+            // Chiều rộng mỗi slide là 100% của container
+            const offset = -currentIndex * 100;
+            track.style.transform = `translateX(${offset}%)`;
+            
+            // Cập nhật chỉ số
+            indicator.textContent = `${currentIndex + 1}/${totalSlides}`;
+        }
+
+        // ---------------------------------------------
+        // Logic tư duy: Xử lý Index và Out-of-Bound
+        // ---------------------------------------------
+
+        // 1. Next Slide: Tăng index và lặp lại (looping)
+        function nextSlide() {
+            // Logic: Nếu index hiện tại là slide cuối cùng (totalSlides - 1), 
+            // thì quay về slide đầu tiên (0). Ngược lại, tăng index lên 1.
+            currentIndex = (currentIndex + 1) % totalSlides; 
+            updateCarousel();
+        }
+
+        // 2. Prev Slide: Giảm index và lặp lại (looping)
+        function prevSlide() {
+            // Logic: Nếu index hiện tại là slide đầu tiên (0), 
+            // thì quay về slide cuối cùng (totalSlides - 1). Ngược lại, giảm index đi 1.
+            currentIndex = (currentIndex - 1 + totalSlides) % totalSlides;
+            updateCarousel();
+        }
+
+        // ---------------------------------------------
+        // Logic tư duy: Tự động chuyển slide (Performance)
+        // ---------------------------------------------
+        
+        // Bắt đầu tự động chuyển slide
+        function startAutoSlide() {
+            // Xóa interval cũ (nếu có) trước khi tạo mới để tránh chạy song song
+            stopAutoSlide(); 
+            autoSlideInterval = setInterval(nextSlide, intervalTime);
+        }
+
+        // Dừng tự động chuyển slide
+        function stopAutoSlide() {
+            clearInterval(autoSlideInterval);
+        }
+        
+        // Khởi động khi tải trang
+        startAutoSlide();
+
+        // Xử lý sự kiện: Khi người dùng tương tác, dừng và khởi động lại interval
+        nextBtn.addEventListener('click', () => {
+            stopAutoSlide();
+            nextSlide();
+            startAutoSlide(); // Khởi động lại sau khi tương tác
+        });
+
+        prevBtn.addEventListener('click', () => {
+            stopAutoSlide();
+            prevSlide();
+            startAutoSlide(); // Khởi động lại sau khi tương tác
+        });
+
+        // ---------------------------------------------
+        // Logic tư duy: Tối ưu Performance
+        // ---------------------------------------------
+
+        // 1. CSS Transition: Sử dụng CSS (transform/opacity) để chuyển slide
+        //    thay vì thay đổi thuộc tính width/left bằng JS. Điều này tận dụng
+        //    GPU (Graphics Processing Unit) rendering, giúp hiệu ứng mượt mà hơn.
+        //    (Đã thực hiện bằng transform: translateX)
+
+        // 2. Tái sử dụng Interval: Mỗi khi người dùng bấm nút, chúng ta dừng 
+        //    (stopAutoSlide) và khởi động lại (startAutoSlide) interval. Điều này 
+        //    đảm bảo chỉ có MỘT interval đang chạy tại một thời điểm, tránh lãng 
+        //    phí tài nguyên và ngăn chặn lỗi chạy trùng lặp.
+
+        // 3. Sử dụng window.matchMedia để tối ưu tài nguyên (Nếu cần):
+        //    Mặc dù đã responsive bằng CSS, nếu có các logic JS phức tạp khác
+        //    cần thay đổi theo kích thước màn hình, ta sẽ dùng matchMedia
+        //    thay vì lắng nghe sự kiện window.resize liên tục.
+        
+        // Cập nhật lần đầu
+        updateCarousel(); 
+    </script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Liên hệ</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <header>
+        <div class="container navbar">
+            <a href="index.html" class="logo">710-231A010513</a>
+            <nav>
+                <ul class="nav-links">
+                    <li><a href="index.html">Trang Chủ</a></li>
+                    <li><a href="baitap01.html">Bài Tập 1 (Carousel)</a></li>
+                    <li><a href="baitap02.html">Bài Tập 2 (Todo List)</a></li>
+                    <li><a href="baitap03.html">Bài Tập 3 (Game Đoán Số)</a></li>
+                    <li><a href="about.html">Thông tin Cá nhân</a></li>
+                    <li><a href="contact.html">Liên hệ</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <div class="container content-box">
+            <h2>Thông tin Liên hệ</h2>
+            <form style="display: flex; flex-direction: column; gap: 15px; max-width: 400px; margin: 0 auto;">
+                <div>
+                    <label for="name" style="display: block; margin-bottom: 5px; font-weight: 500;">Họ và Tên:</label>
+                    <input type="text" id="name" name="name" required 
+                           style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px;">
+                </div>
+                <div>
+                    <label for="email" style="display: block; margin-bottom: 5px; font-weight: 500;">Email:</label>
+                    <input type="email" id="email" name="email" required 
+                           style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px;">
+                </div>
+                <div>
+                    <label for="message" style="display: block; margin-bottom: 5px; font-weight: 500;">Nội dung:</label>
+                    <textarea id="message" name="message" rows="4" required 
+                              style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px;"></textarea>
+                </div>
+                <button type="submit" 
+                        style="background-color: #3b82f6; color: white; padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; transition: background-color 0.3s;">
+                    Gửi Liên hệ
+                </button>
+            </form>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            © 2025 Võ Đức Tín. MSSV: 231A010513
+        </div>
+    </footer>
+
+    <script src="js/script.js"></script>
+</body>
+</html>

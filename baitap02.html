@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo List với LocalStorage</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #eef2ff; }
+        
+        /* Custom styles cho Grid để hiển thị Task List */
+        .task-grid {
+            display: grid;
+            /* Cột cho nội dung, edit/delete, và checkbox */
+            grid-template-columns: 1fr auto auto; 
+            gap: 1rem; 
+            align-items: center;
+        }
+
+        /* Styling cho input khi đang edit */
+        .editing-input {
+            border: 1px solid #3b82f6; /* Blue-500 */
+            padding: 0.5rem;
+            border-radius: 0.375rem; /* rounded-md */
+            width: 100%;
+        }
+
+        /* Hiệu ứng mờ khi task đã hoàn thành */
+        .completed-task {
+            opacity: 0.6;
+            text-decoration: line-through;
+        }
+
+        .action-btn {
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-2xl mx-auto bg-white p-6 md:p-8 shadow-xl rounded-xl">
+        <h1 class="text-3xl font-bold mb-8 text-center text-blue-700">Quản lý Công việc (Todo List)</h1>
+
+        <!-- Input Form -->
+        <div class="flex space-x-3 mb-8">
+            <input type="text" id="taskInput" placeholder="Nhập công việc mới..."
+                   class="flex-grow p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500">
+            <button id="addTaskBtn" 
+                    class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition duration-200">
+                Thêm Task
+            </button>
+        </div>
+
+        <!-- Task List Container -->
+        <div id="taskList" class="space-y-3">
+            <!-- Tasks sẽ được render ở đây -->
+        </div>
+
+        <p id="emptyMessage" class="text-center text-gray-500 mt-8 hidden">
+            Danh sách công việc của bạn trống. Hãy thêm một task mới!
+        </p>
+    </div>
+
+    <script>
+        const taskInput = document.getElementById('taskInput');
+        const addTaskBtn = document.getElementById('addTaskBtn');
+        const taskList = document.getElementById('taskList');
+        const emptyMessage = document.getElementById('emptyMessage');
+        const STORAGE_KEY = 'todoListState';
+
+        /**
+         * @typedef {Object} Task
+         * @property {string} id - Unique ID cho task.
+         * @property {string} text - Nội dung task.
+         * @property {boolean} completed - Trạng thái hoàn thành.
+         */
+        
+        /** @type {Task[]} */
+        let tasks = [];
+
+        // ---------------------------------------------
+        // Logic tư duy: Xử lý mảng State và LocalStorage
+        // ---------------------------------------------
+
+        // 1. Tải State (State Hydration)
+        function loadTasks() {
+            const storedTasks = localStorage.getItem(STORAGE_KEY);
+            // Dùng JSON.parse an toàn và gán lại cho biến 'tasks'
+            tasks = storedTasks ? JSON.parse(storedTasks) : [];
+            renderTasks();
+        }
+
+        // 2. Lưu State (State Persistence)
+        function saveTasks() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+        }
+
+        // 3. Render lại DOM Hiệu quả (State-Driven Rendering)
+        function renderTasks() {
+            // Xóa nội dung cũ để tránh trùng lặp
+            taskList.innerHTML = ''; 
+
+            if (tasks.length === 0) {
+                emptyMessage.classList.remove('hidden');
+                return;
+            }
+            emptyMessage.classList.add('hidden');
+
+            // Duyệt qua mảng state và tạo HTML cho mỗi task
+            tasks.forEach(task => {
+                const taskItem = document.createElement('div');
+                taskItem.id = `task-${task.id}`;
+                taskItem.className = 'task-grid bg-gray-50 p-3 rounded-lg shadow-sm hover:shadow-md transition duration-150';
+
+                // Class cho nội dung task
+                const taskTextClass = task.completed ? 'completed-task text-gray-600' : 'text-gray-800';
+
+                taskItem.innerHTML = `
+                    <div id="text-${task.id}" class="task-content font-medium ${taskTextClass}">
+                        ${task.text}
+                    </div>
+                    
+                    <div class="flex space-x-2">
+                        <!-- Nút Edit/Save -->
+                        <button class="action-btn text-sm bg-yellow-400 hover:bg-yellow-500 text-white" 
+                                onclick="toggleEditTask('${task.id}', this)">
+                            Sửa
+                        </button>
+                        <!-- Nút Delete -->
+                        <button class="action-btn text-sm bg-red-500 hover:bg-red-600 text-white" 
+                                onclick="deleteTask('${task.id}')">
+                            Xóa
+                        </button>
+                    </div>
+
+                    <!-- Checkbox Complete -->
+                    <input type="checkbox" class="h-5 w-5 text-blue-600 border-gray-300 rounded focus:ring-blue-500" 
+                           ${task.completed ? 'checked' : ''} 
+                           onchange="toggleComplete('${task.id}')">
+                `;
+                taskList.appendChild(taskItem);
+            });
+        }
+        
+        // ---------------------------------------------
+        // Logic nghiệp vụ (CRUD)
+        // ---------------------------------------------
+
+        function addTask() {
+            const text = taskInput.value.trim();
+            if (text === "") {
+                return; // Không thêm task rỗng
+            }
+
+            /** @type {Task} */
+            const newTask = {
+                // Dùng Date.now() làm ID duy nhất (hoặc crypto.randomUUID() nếu hỗ trợ)
+                id: Date.now().toString(), 
+                text: text,
+                completed: false
+            };
+            
+            // Cập nhật State: thêm task mới vào đầu mảng
+            tasks.unshift(newTask);
+            
+            // Lưu và Render lại
+            saveTasks();
+            renderTasks();
+
+            // Xóa input
+            taskInput.value = '';
+        }
+
+        function deleteTask(id) {
+            // Cập nhật State: lọc ra task có ID cần xóa
+            tasks = tasks.filter(task => task.id !== id);
+            
+            // Lưu và Render lại
+            saveTasks();
+            renderTasks();
+        }
+
+        function toggleComplete(id) {
+            // Tìm và cập nhật State: đảo ngược trạng thái completed
+            const taskIndex = tasks.findIndex(task => task.id === id);
+            if (taskIndex > -1) {
+                tasks[taskIndex].completed = !tasks[taskIndex].completed;
+            }
+            
+            // Lưu và Render lại
+            saveTasks();
+            renderTasks();
+        }
+
+        let isEditing = false;
+        function toggleEditTask(id, buttonElement) {
+            if (isEditing) return; // Chỉ cho phép edit một task tại một thời điểm
+
+            const taskContentDiv = document.getElementById(`text-${id}`);
+            const task = tasks.find(t => t.id === id);
+
+            if (!task) return;
+
+            // Chế độ Edit: Thay thế text div bằng input
+            if (buttonElement.textContent === 'Sửa') {
+                isEditing = true;
+                const originalText = task.text;
+                
+                // Tạo Input Element
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.value = originalText;
+                input.className = 'editing-input';
+                
+                // Thay thế Div bằng Input
+                taskContentDiv.replaceWith(input);
+
+                // Đổi nút thành "Lưu"
+                buttonElement.textContent = 'Lưu';
+                buttonElement.classList.replace('bg-yellow-400', 'bg-green-500');
+                
+                // Focus vào input
+                input.focus();
+
+            } 
+            // Chế độ Save: Thay thế input bằng text div
+            else {
+                const input = taskList.querySelector('.editing-input');
+                if (!input) return;
+
+                const newText = input.value.trim();
+                
+                // 1. Cập nhật State
+                task.text = newText;
+                
+                // 2. Lưu và Render lại toàn bộ để cập nhật giao diện
+                saveTasks();
+                renderTasks();
+
+                isEditing = false;
+            }
+        }
+        
+        // Lắng nghe sự kiện Enter trên Input
+        taskInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                addTask();
+            }
+        });
+        
+        // Lắng nghe sự kiện click trên nút Thêm
+        addTaskBtn.addEventListener('click', addTask);
+        
+        // Khởi tạo: Tải task và render lần đầu
+        loadTasks();
+    </script>
+</body>
+</html>

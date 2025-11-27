@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Đoán Số Ngẫu Nhiên</title>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f7f7;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .game-container {
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            max-width: 400px;
+            width: 100%;
+        }
+        h1 {
+            color: #3b82f6;
+            margin-bottom: 10px;
+            font-size: 1.8rem;
+        }
+        p {
+            color: #6b7280;
+            margin-bottom: 20px;
+        }
+        .guess-area {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        #guessInput {
+            flex-grow: 1;
+            padding: 10px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 1rem;
+            text-align: center;
+        }
+        #guessButton {
+            background-color: #22c55e;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            font-weight: bold;
+        }
+        #guessButton:hover {
+            background-color: #16a34a;
+        }
+        #guessButton:active {
+            transform: scale(0.98);
+        }
+        #message, #attempts {
+            margin-top: 15px;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+        .correct {
+            color: #22c55e; /* Xanh lá cây */
+            font-size: 1.2rem;
+        }
+        .too-high {
+            color: #ef4444; /* Đỏ */
+        }
+        .too-low {
+            color: #f97316; /* Cam */
+        }
+        #resetButton {
+            background-color: #3b82f6;
+            color: white;
+            padding: 8px 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background-color 0.2s;
+        }
+        #resetButton:hover {
+            background-color: #2563eb;
+        }
+
+        /* -------------------------------------- */
+        /* CSS Confetti Animation */
+        /* -------------------------------------- */
+        .confetti-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 1000;
+        }
+
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: var(--color);
+            opacity: 0;
+            transform-origin: 50% 50%;
+            animation: fall var(--duration) linear forwards;
+        }
+
+        @keyframes fall {
+            0% {
+                opacity: 1;
+                transform: translateY(0) rotateZ(0deg);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(100vh) rotateZ(1080deg);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="confettiContainer" class="confetti-container"></div>
+    
+    <div class="game-container">
+        <h1>Game Đoán Số Bí Mật</h1>
+        <p>Tôi đã chọn một số từ 1 đến 100. Hãy thử đoán!</p>
+
+        <div class="guess-area">
+            <input type="number" id="guessInput" min="1" max="100" placeholder="Nhập số đoán">
+            <button id="guessButton">Đoán</button>
+        </div>
+
+        <p id="message">Hãy bắt đầu đoán!</p>
+        <p id="attempts">Số lần thử: 0</p>
+
+        <button id="resetButton" style="display: none;">Chơi Lại</button>
+    </div>
+
+    <script>
+        const guessInput = document.getElementById('guessInput');
+        const guessButton = document.getElementById('guessButton');
+        const messageDisplay = document.getElementById('message');
+        const attemptsDisplay = document.getElementById('attempts');
+        const resetButton = document.getElementById('resetButton');
+        const confettiContainer = document.getElementById('confettiContainer');
+
+        let secretNumber;
+        let attempts;
+        let gameActive;
+
+        // ---------------------------------------------
+        // Logic tư duy: Generate Random và Xử lý Input
+        // ---------------------------------------------
+        
+        // 1. Generate Random Number
+        function generateSecretNumber() {
+            // Logic: Math.random() trả về [0, 1). 
+            // * 100: [0, 100). 
+            // Math.floor: [0, 99].
+            // + 1: [1, 100]. Đảm bảo số nằm trong khoảng 1-100.
+            return Math.floor(Math.random() * 100) + 1;
+        }
+
+        // 2. Khởi tạo trạng thái trò chơi
+        function initGame() {
+            secretNumber = generateSecretNumber();
+            attempts = 0;
+            gameActive = true;
+            messageDisplay.textContent = "Hãy bắt đầu đoán!";
+            attemptsDisplay.textContent = "Số lần thử: 0";
+            guessInput.value = '';
+            guessInput.disabled = false;
+            guessButton.disabled = false;
+            resetButton.style.display = 'none';
+            confettiContainer.innerHTML = ''; // Xóa confetti cũ
+            console.log("Mã số bí mật mới (chỉ để debug):", secretNumber);
+        }
+
+        // 3. Xử lý Input và Logic Đoán
+        function checkGuess() {
+            if (!gameActive) return;
+
+            // Xử lý Input: Lấy giá trị và chuyển thành số nguyên
+            let guess = parseInt(guessInput.value.trim());
+
+            // Xử lý Input để tránh lỗi (Input Validation)
+            // Nếu không phải là số (NaN) hoặc nằm ngoài phạm vi 1-100
+            if (isNaN(guess) || guess < 1 || guess > 100) {
+                messageDisplay.textContent = "Lỗi: Vui lòng nhập một số hợp lệ từ 1 đến 100.";
+                messageDisplay.className = 'too-high';
+                guessInput.value = '';
+                return;
+            }
+
+            attempts++;
+            attemptsDisplay.textContent = `Số lần thử: ${attempts}`;
+            guessInput.value = ''; // Xóa input sau khi đoán
+
+            if (guess === secretNumber) {
+                // Trường hợp ĐÚNG
+                messageDisplay.textContent = `Chúc mừng! Bạn đã đoán đúng số ${secretNumber} sau ${attempts} lần thử!`;
+                messageDisplay.className = 'correct';
+                gameActive = false;
+                guessInput.disabled = true;
+                guessButton.disabled = true;
+                resetButton.style.display = 'block';
+                showConfetti();
+
+            } else if (guess > secretNumber) {
+                // Trường hợp QUÁ CAO
+                messageDisplay.textContent = "Quá cao! Thử lại với một số nhỏ hơn.";
+                messageDisplay.className = 'too-high';
+            } else {
+                // Trường hợp QUÁ THẤP
+                messageDisplay.textContent = "Quá thấp! Thử lại với một số lớn hơn.";
+                messageDisplay.className = 'too-low';
+            }
+        }
+        
+        // 4. Animation Confetti
+        function showConfetti() {
+            const colors = ['#f44336', '#e91e63', '#9c27b0', '#673ab7', '#3f51b5', '#2196f3', '#03a9f4', '#00bcd4', '#009688', '#4caf50', '#8bc34a', '#cddc39', '#ffeb3b', '#ffc107', '#ff9800', '#ff5722'];
+
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.classList.add('confetti');
+                
+                // Random vị trí và màu sắc
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                const duration = `${Math.random() * 2 + 1}s`; // 1s đến 3s
+                
+                confetti.style.setProperty('--color', color);
+                confetti.style.setProperty('--duration', duration);
+                
+                // Random vị trí xuất phát (chủ yếu ở giữa màn hình)
+                confetti.style.left = `${Math.random() * 100}%`; 
+                confetti.style.top = `${Math.random() * 10 - 10}vh`; // Start slightly above the viewport
+                
+                confettiContainer.appendChild(confetti);
+            }
+            
+            // Dọn dẹp confetti sau khi animation kết thúc
+            setTimeout(() => {
+                confettiContainer.innerHTML = '';
+            }, 3500);
+        }
+        
+        // 5. Thêm sự kiện
+        guessButton.addEventListener('click', checkGuess);
+        resetButton.addEventListener('click', initGame);
+        guessInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                checkGuess();
+            }
+        });
+
+        // Bắt đầu trò chơi khi tải trang
+        initGame();
+    </script>
+</body>
+</html>
